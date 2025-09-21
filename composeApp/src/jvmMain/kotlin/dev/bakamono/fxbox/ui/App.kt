@@ -50,22 +50,31 @@ fun App() {
 
 @Composable
 fun Knob(value: Float, minValue: Float, maxValue: Float, onValueChange: (Float) -> Unit) {
-    val t = (value.clamp(minValue, maxValue) - minValue) / (maxValue - minValue)
+    val localValue = remember(value) { mutableStateOf(value) }
+    val t = (localValue.value.clamp(minValue, maxValue) - minValue) / (maxValue - minValue)
     val indicatorAngle = lerp(30.0f.toRadians(), 330.0f.toRadians(), t)
 
     Canvas(
         modifier = Modifier
-            .size(50.dp)
-            .pointerInput(Unit) {
-                detectDragGestures { _, dragAmount ->
-                    val delta = -dragAmount.y / size.height
+            .size(100.dp)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .pointerInput(value) {
+                detectDragGestures(
+                    onDrag = { _, dragAmount ->
+                        val delta = -dragAmount.y / size.height
+                        println("dragAmount: $dragAmount, delta: $delta")
 
-                    if (delta != 0.0f) {
-                        val newValue = (value + delta * (maxValue - minValue)).clamp(minValue, maxValue)
+                        if (delta != 0.0f) {
+                            val newValue = (localValue.value + delta * (maxValue - minValue)).clamp(minValue, maxValue)
 
-                        onValueChange(newValue)
+                            println("$value -> $newValue")
+                            localValue.value = newValue
+                        }
+                    },
+                    onDragEnd = {
+                        onValueChange(localValue.value)
                     }
-                }
+                )
             }
     ) {
         val canvasSize = size.minDimension
